@@ -1,0 +1,32 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSchoolAdmin() {
+      return request.auth != null
+        && request.auth.token.email == "REPLACE_WITH_ADMIN_EMAIL";
+    }
+
+    match /admissionApplications/{applicationId} {
+      // Public visitors may submit a validated application; they cannot read it.
+      allow create: if
+        request.resource.data.keys().hasAll([
+          'fullName', 'phone', 'residence', 'classApplying', 'status', 'createdAt'
+        ])
+        && request.resource.data.fullName is string
+        && request.resource.data.fullName.size() >= 2
+        && request.resource.data.fullName.size() <= 100
+        && request.resource.data.phone is string
+        && request.resource.data.phone.size() >= 7
+        && request.resource.data.phone.size() <= 20
+        && request.resource.data.residence is string
+        && request.resource.data.residence.size() <= 100
+        && request.resource.data.classApplying in [
+          'Form One', 'Form Two', 'Form Three',
+          'Form Four', 'Form Five', 'Form Six'
+        ]
+        && request.resource.data.status == 'pending';
+      allow read: if isSchoolAdmin();
+      allow update, delete: if isSchoolAdmin();
+    }
+  }
+}
